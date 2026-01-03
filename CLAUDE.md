@@ -8,8 +8,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 # Build the TypeScript project
 npm run build
 
-# Run in development mode (with hot reload)
+# Run in development mode (stdio transport for Claude Desktop)
 npm run dev
+
+# Run HTTP server in development mode
+npm run dev:http
+
+# Run HTTP server (production)
+npm run start:http
 
 # Test with MCP Inspector
 npm run inspect
@@ -32,12 +38,27 @@ node test-invoice-readonly.js
 When users ask about invoice creation, always explain this limitation and offer alternatives.
 
 ### MCP Server Architecture
-This is a Model Context Protocol (MCP) server that bridges Claude Desktop to Cliniko's API. The flow is:
-1. Claude Desktop → MCP request → `src/index.ts` (entry point)
-2. Tool handler → `src/cliniko-client.ts` (API wrapper)
-3. Cliniko API → Response → Format → Claude Desktop
+This is a Model Context Protocol (MCP) server that bridges Claude Desktop (or other MCP clients) to Cliniko's API.
 
-The server uses stdio transport (stdin/stdout) for communication.
+**Two Transport Modes Available:**
+
+1. **Stdio Transport** (for Claude Desktop):
+   - Entry point: `src/index.ts`
+   - Communication: stdin/stdout
+   - Use case: Local integration with Claude Desktop
+   - Start with: `npm run dev` or `npm start`
+
+2. **Sessionless HTTP Transport** (for web/API access):
+   - Entry point: `src/http-server.ts`
+   - Communication: HTTP POST to `/mcp` endpoint
+   - Use case: Remote access, web integrations, API clients
+   - Start with: `npm run dev:http` or `npm start:http`
+   - Default: `http://localhost:3000`
+
+**Common Flow:**
+1. MCP Client → MCP request → Server (stdio or HTTP)
+2. Tool handler → `src/cliniko-client.ts` (API wrapper)
+3. Cliniko API → Response → Format → MCP Client
 
 ### Authentication Pattern
 ```typescript
@@ -152,7 +173,7 @@ cleanupBeforeDemo: true  // Removes all test patients first
 
 ## Integration Points
 
-### Claude Desktop Config
+### Claude Desktop Config (Stdio Transport)
 Location: `~/Library/Application Support/Claude/claude_desktop_config.json`
 ```json
 {
@@ -168,8 +189,93 @@ Location: `~/Library/Application Support/Claude/claude_desktop_config.json`
 }
 ```
 
+### HTTP Server Configuration
+For sessionless HTTP mode, configure via environment variables:
+
+```bash
+# Optional (with defaults)
+PORT=3000                    # HTTP server port
+HOST=localhost               # Bind address
+ALLOWED_ORIGINS=*            # CORS origins (comma-separated)
+```
+
+Example `.env` file (copy from `.env.http.example`):
+```bash
+cp .env.http.example .env
+# Edit .env with server configuration (no API key needed)
+npm run dev:http
+```
+
+**Multi-Tenant Authentication:**
+The HTTP server is designed for multi-tenant use. Each request must include the user's Cliniko API key in the headers. No global API key is configured - each user provides their own credentials per request.
+
+### Using the HTTP Endpoint
+
+The sessionless HTTP transport accepts JSON-RPC messages via POST with authentication headers:
+
+```bash
+# Example: List available tools
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "X-Cliniko-API-Key: your-api-key-your-email@example.com" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  }'
+
+# Alternative: Using Authorization Bearer header
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer your-api-key-your-email@example.com" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 1,
+    "method": "tools/list"
+  }'
+
+# Example: Call a tool
+curl -X POST http://localhost:3000/mcp \
+  -H "Content-Type: application/json" \
+  -H "X-Cliniko-API-Key: your-api-key-your-email@example.com" \
+  -d '{
+    "jsonrpc": "2.0",
+    "id": 2,
+    "method": "tools/call",
+    "params": {
+      "name": "list_patients",
+      "arguments": {
+        "per_page": 10
+      }
+    }
+  }'
+
+# Health check (no authentication required)
+curl http://localhost:3000/health
+```
+
+**Authentication Headers:**
+Each request must include one of these headers:
+- `X-Cliniko-API-Key: your-api-key-your-email@example.com`
+- `Authorization: Bearer your-api-key-your-email@example.com`
+
+**Key Features:**
+- Multi-tenant: Each user provides their own API key per request
+- Sessionless: No state maintained between requests
+- JSON responses: Direct JSON-RPC responses (no SSE streaming)
+- CORS enabled: Configurable for web clients
+- Stateless: Each request is independent and isolated
+
 ### Environment Variables
-Required: `CLINIKO_API_KEY` in format `apikey-useremail@example.com`
+
+**Stdio Mode (Claude Desktop):**
+- `CLINIKO_API_KEY` (required): Format `apikey-useremail@example.com`
+
+**HTTP Mode (Multi-tenant Server):**
+- `PORT` (optional): Server port (default: 3000)
+- `HOST` (optional): Bind address (default: localhost)
+- `ALLOWED_ORIGINS` (optional): CORS origins (default: *)
+- API keys are provided per-request via headers (not environment variables)
 
 ## Testing Checklist
 
