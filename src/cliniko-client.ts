@@ -1,15 +1,17 @@
 import { Patient, Appointment, Practitioner, Business, AppointmentType, AvailableTime, ClinikoListResponse, Invoice, InvoiceItem, Payment, Product, Tax, PatientCase } from './types.js';
 
 export class ClinikoClient {
-  private baseUrl = 'https://api.au4.cliniko.com/v1';
+  private baseUrl = 'https://api.{shard}.cliniko.com/v1';
   private headers: HeadersInit;
 
   constructor(apiKey: string) {
     // Use browser-compatible Base64 encoding instead of Buffer
-    const base64Auth = typeof btoa !== 'undefined' 
-      ? btoa(apiKey + ':') 
+    const base64Auth = typeof btoa !== 'undefined'
+      ? btoa(apiKey + ':')
       : Buffer.from(apiKey + ':').toString('base64');
-      
+
+    this.baseUrl = this.baseUrl.replace('{shard}', apiKey.split('-')[1]);
+
     this.headers = {
       'Authorization': `Basic ${base64Auth}`,
       'Accept': 'application/json',
@@ -46,7 +48,7 @@ export class ClinikoClient {
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.per_page) searchParams.append('per_page', params.per_page.toString());
     if (params?.q) searchParams.append('q', params.q);
-    
+
     return this.request<ClinikoListResponse<Patient>>(`/patients${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
 
@@ -75,9 +77,9 @@ export class ClinikoClient {
   }
 
   // Appointment methods
-  async listAppointments(params?: { 
-    page?: number; 
-    per_page?: number; 
+  async listAppointments(params?: {
+    page?: number;
+    per_page?: number;
     patient_id?: number;
     practitioner_id?: number;
     business_id?: number;
@@ -94,7 +96,7 @@ export class ClinikoClient {
     if (params?.starts_at) searchParams.append('starts_at', params.starts_at);
     if (params?.ends_at) searchParams.append('ends_at', params.ends_at);
     if (params?.status) searchParams.append('status', params.status);
-    
+
     return this.request<ClinikoListResponse<Appointment>>(`/appointments${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
 
@@ -141,7 +143,7 @@ export class ClinikoClient {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.per_page) searchParams.append('per_page', params.per_page.toString());
-    
+
     return this.request<ClinikoListResponse<Practitioner>>(`/practitioners${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
 
@@ -163,7 +165,7 @@ export class ClinikoClient {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.per_page) searchParams.append('per_page', params.per_page.toString());
-    
+
     return this.request<ClinikoListResponse<AppointmentType>>(`/appointment_types${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
 
@@ -184,7 +186,7 @@ export class ClinikoClient {
       from: params.from,
       to: params.to,
     });
-    
+
     const response = await this.request<{ available_times: AvailableTime[] }>(`/available_times?${searchParams.toString()}`);
     return response.available_times;
   }
@@ -208,7 +210,7 @@ export class ClinikoClient {
     if (params?.issued_at_from) searchParams.append('q[issued_at][gte]', params.issued_at_from);
     if (params?.issued_at_to) searchParams.append('q[issued_at][lte]', params.issued_at_to);
     if (params?.status) searchParams.append('q[status]', params.status);
-    
+
     return this.request<ClinikoListResponse<Invoice>>(`/invoices${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
 
@@ -261,7 +263,7 @@ export class ClinikoClient {
     if (params?.patient_id) searchParams.append('q[patient_id]', params.patient_id.toString());
     if (params?.created_at_from) searchParams.append('q[created_at][gte]', params.created_at_from);
     if (params?.created_at_to) searchParams.append('q[created_at][lte]', params.created_at_to);
-    
+
     return this.request<ClinikoListResponse<Payment>>(`/payments${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
 
@@ -296,7 +298,7 @@ export class ClinikoClient {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.per_page) searchParams.append('per_page', params.per_page.toString());
-    
+
     return this.request<ClinikoListResponse<Product>>(`/products${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
 

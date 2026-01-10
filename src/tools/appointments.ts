@@ -49,7 +49,7 @@ export function registerAppointmentTools(server: any, client: ClinikoClient) {
     try {
       const response = await client.listAppointments(params);
       const appointments = response.appointments || [];
-      
+
       return {
         content: [{
           type: 'text',
@@ -240,7 +240,7 @@ export function registerAppointmentTools(server: any, client: ClinikoClient) {
     try {
       const response = await client.listPractitioners({ page, per_page });
       const practitioners = response.practitioners || [];
-      
+
       return {
         content: [{
           type: 'text',
@@ -271,7 +271,7 @@ export function registerAppointmentTools(server: any, client: ClinikoClient) {
     try {
       const response = await client.listAppointmentTypes({ page, per_page });
       const appointmentTypes = response.appointment_types || [];
-      
+
       return {
         content: [{
           type: 'text',
@@ -299,7 +299,7 @@ export function registerAppointmentTools(server: any, client: ClinikoClient) {
     try {
       const response = await client.listBusinesses();
       const businesses = response.businesses || [];
-      
+
       return {
         content: [{
           type: 'text',

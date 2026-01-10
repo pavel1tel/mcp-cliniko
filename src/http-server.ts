@@ -40,7 +40,7 @@ app.get('/health', (_req, res) => {
 const extractApiKey = (req: express.Request, res: express.Response, next: express.NextFunction) => {
   // Check multiple possible header names for flexibility
   const apiKey = req.headers['x-cliniko-api-key'] as string ||
-                 req.headers['authorization']?.replace(/^Bearer\s+/i, '') as string;
+    req.headers['authorization']?.replace(/^Bearer\s+/i, '') as string;
 
   if (!apiKey) {
     return res.status(401).json({
@@ -82,13 +82,8 @@ app.all('/mcp', extractApiKey, async (req, res) => {
 
     // Clean up after the request completes
     // Note: We don't await these as the response has already been sent
-    setImmediate(async () => {
-      try {
-        await mcpServer.close();
-        await transport.close();
-      } catch (error) {
-        console.error('Error cleaning up server resources:', error);
-      }
+    res.on('close', () => {
+      void transport.close();
     });
   } catch (error) {
     console.error('Error handling MCP request:', error);
