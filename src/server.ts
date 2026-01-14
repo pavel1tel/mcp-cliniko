@@ -7,6 +7,7 @@ import { registerSyntheticDataTools } from './tools/synthetic-data.js';
 import { registerEnhancedSyntheticDataTools } from './tools/synthetic-data-enhanced.js';
 import { registerInvoiceTools } from './tools/invoices.js';
 import { registerDemoInvoiceTools } from './tools/demo-invoice-generation.js';
+import { registerGeneralTools } from './tools/general.js';
 import { registerResources } from './resources/index.js';
 
 export interface ToolRegistry {
@@ -64,6 +65,7 @@ export function createClinikoServer(apiKey: string) {
   registerEnhancedSyntheticDataTools(toolRegistry, clinikoClient);
   registerInvoiceTools(toolRegistry, clinikoClient);
   registerDemoInvoiceTools(toolRegistry, clinikoClient);
+  registerGeneralTools(toolRegistry, clinikoClient);
 
   // Register all resources
   registerResources(resourceRegistry, clinikoClient);

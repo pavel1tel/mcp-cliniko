@@ -42,6 +42,25 @@ export class ClinikoClient {
     return response.json();
   }
 
+  async getAbsoluteUrl<T>(url: string): Promise<T> {
+    // Basic validation to ensure it matches the base URL pattern or at least is a cliniko URL
+    if (!url.includes('cliniko.com')) {
+      throw new Error('Invalid URL: Only cliniko.com URLs are allowed');
+    }
+
+    const response = await fetch(url, {
+      method: 'GET',
+      headers: this.headers,
+    });
+
+    if (!response.ok) {
+      const error = await response.text();
+      throw new Error(`Cliniko API error (${response.status}): ${error}`);
+    }
+
+    return response.json();
+  }
+
   // Patient methods
   async listPatients(params?: { page?: number; per_page?: number; q?: string | string[]; sort?: string; order?: string }): Promise<ClinikoListResponse<Patient>> {
     const searchParams = new URLSearchParams();
