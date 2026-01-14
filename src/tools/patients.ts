@@ -21,28 +21,49 @@ const PatientCreateSchema = z.object({
 });
 
 const PatientSearchSchema = z.object({
-  q: z.string().optional().describe('Search query (searches name, email, phone)'),
-  page: z.number().optional().describe('Page number'),
+  page: z.number().optional().describe('Page number, defaults to 1'),
   per_page: z.number().optional().describe('Results per page (max 100)'),
+  first_name: z.string().optional().describe('Filter by first name'),
+  last_name: z.string().optional().describe('Filter by last name'),
+  preferred_first_name: z.string().optional().describe('Filter by preferred first name'),
+  date_of_birth: z.string().optional().describe('Filter by date of birth (YYYY-MM-DD)'),
+  email: z.string().optional().describe('Filter by email'),
 });
 
 export function registerPatientTools(server: any, client: ClinikoClient) {
   // List/Search patients
   server.tool('list_patients', {
-    description: 'List or search for patients',
+    description: 'List or search for patients. You can specify filters and their values. Available filter types are: date_of_birth, email, first_name, last_name, preferred_first_name.',
     inputSchema: {
       type: 'object',
       properties: {
-        q: { type: 'string', description: 'Search query (searches name, email, phone)' },
         page: { type: 'number', description: 'Page number' },
-        per_page: { type: 'number', description: 'Results per page (max 100)' }
+        per_page: { type: 'number', description: 'Results per page (max 100)' },
+        first_name: { type: 'string', description: 'Filter by first name' },
+        last_name: { type: 'string', description: 'Filter by last name' },
+        preferred_first_name: { type: 'string', description: 'Filter by preferred first name' },
+        date_of_birth: { type: 'string', description: 'Filter by date of birth (YYYY-MM-DD)' },
+        email: { type: 'string', description: 'Filter by email' }
       }
     },
-  }, async ({ q, page, per_page }: z.infer<typeof PatientSearchSchema>) => {
+  }, async (args: z.infer<typeof PatientSearchSchema>) => {
     try {
-      const response = await client.listPatients({ q, page, per_page });
+      const { page, per_page, ...filters } = args;
+      const queryFilters: string[] = [];
+
+      if (filters.first_name) queryFilters.push(`first_name:~${filters.first_name}`);
+      if (filters.last_name) queryFilters.push(`last_name:~${filters.last_name}`);
+      if (filters.preferred_first_name) queryFilters.push(`preferred_first_name:~${filters.preferred_first_name}`);
+      if (filters.date_of_birth) queryFilters.push(`date_of_birth:=${filters.date_of_birth}`);
+      if (filters.email) queryFilters.push(`email:~${filters.email}`);
+
+      const response = await client.listPatients({
+        q: queryFilters.length > 0 ? queryFilters : undefined,
+        page,
+        per_page,
+      });
       const patients = response.patients || [];
-      
+
       return {
         content: [{
           type: 'text',

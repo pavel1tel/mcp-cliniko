@@ -43,11 +43,21 @@ export class ClinikoClient {
   }
 
   // Patient methods
-  async listPatients(params?: { page?: number; per_page?: number; q?: string }): Promise<ClinikoListResponse<Patient>> {
+  async listPatients(params?: { page?: number; per_page?: number; q?: string | string[]; sort?: string; order?: string }): Promise<ClinikoListResponse<Patient>> {
     const searchParams = new URLSearchParams();
     if (params?.page) searchParams.append('page', params.page.toString());
     if (params?.per_page) searchParams.append('per_page', params.per_page.toString());
-    if (params?.q) searchParams.append('q', params.q);
+    if (params?.sort) searchParams.append('sort', params.sort);
+    if (params?.order) searchParams.append('order', params.order);
+
+    if (params?.q) {
+      if (Array.isArray(params.q)) {
+        params.q.forEach(val => searchParams.append('q[]', val));
+      } else {
+        searchParams.append('q', params.q);
+      }
+    }
+
 
     return this.request<ClinikoListResponse<Patient>>(`/patients${searchParams.toString() ? '?' + searchParams.toString() : ''}`);
   }
