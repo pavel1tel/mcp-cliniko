@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import express from 'express';
 import cors from 'cors';
+import { pinoHttp } from 'pino-http';
+import pino from 'pino';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { createClinikoServer } from './server.js';
 import * as dotenv from 'dotenv'
@@ -15,6 +17,16 @@ const ALLOWED_ORIGINS = process.env.ALLOWED_ORIGINS?.split(',') || ['*'];
 // Create Express app
 const app = express();
 
+// Configure logger
+const logger = pino({
+  transport: {
+    target: 'pino-pretty',
+    options: {
+      colorize: true
+    }
+  }
+});
+
 // Enable CORS
 app.use(cors({
   origin: ALLOWED_ORIGINS[0] === '*' ? '*' : ALLOWED_ORIGINS,
@@ -25,6 +37,25 @@ app.use(cors({
 
 // Parse JSON bodies
 app.use(express.json({ limit: '10mb' }));
+
+// Add logging middleware - only log POST requests
+app.use(pinoHttp({
+  logger,
+  autoLogging: {
+    ignore: (req) => req.method !== 'POST'
+  },
+  serializers: {
+    req: (req: any) => ({
+      id: req.id,
+      method: req.method,
+      url: req.url,
+      body: req.raw.body
+    }),
+    res: (res: any) => ({
+      statusCode: res.statusCode,
+    })
+  }
+}));
 
 // Health check endpoint
 app.get('/health', (_req, res) => {
