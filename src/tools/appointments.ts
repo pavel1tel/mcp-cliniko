@@ -22,8 +22,9 @@ const AppointmentCreateSchema = z.object({
 });
 
 const AvailableTimesSchema = z.object({
-  business_id: z.number().describe('Business ID'),
-  practitioner_id: z.number().describe('Practitioner ID'),
+  business_id: z.string().describe('Business ID'),
+  practitioner_id: z.string().describe('Practitioner ID'),
+  appointment_type_id: z.string().describe('Appointment type ID'),
   from: z.string().describe('Start date for availability check (YYYY-MM-DD)'),
   to: z.string().describe('End date for availability check (YYYY-MM-DD)'),
 });
@@ -197,16 +198,17 @@ export function registerAppointmentTools(server: any, client: ClinikoClient) {
 
   // Get available times
   server.tool('get_available_times', {
-    description: 'Get available appointment times for a practitioner',
+    description: 'Get available appointment times for a practitioner and appointment type',
     inputSchema: {
       type: 'object',
       properties: {
-        business_id: { type: 'number', description: 'Business ID' },
-        practitioner_id: { type: 'number', description: 'Practitioner ID' },
+        business_id: { type: 'string', description: 'Business ID' },
+        practitioner_id: { type: 'string', description: 'Practitioner ID' },
+        appointment_type_id: { type: 'string', description: 'Appointment type ID' },
         from: { type: 'string', description: 'Start date for availability check (YYYY-MM-DD)' },
         to: { type: 'string', description: 'End date for availability check (YYYY-MM-DD)' }
       },
-      required: ['business_id', 'practitioner_id', 'from', 'to']
+      required: ['business_id', 'practitioner_id', 'appointment_type_id', 'from', 'to']
     },
   }, async (params: z.infer<typeof AvailableTimesSchema>) => {
     try {

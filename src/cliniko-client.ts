@@ -204,19 +204,20 @@ export class ClinikoClient {
 
   // Available times
   async getAvailableTimes(params: {
-    business_id: number;
-    practitioner_id: number;
+    business_id: string;
+    practitioner_id: string;
+    appointment_type_id: string;
     from: string;
     to: string;
   }): Promise<AvailableTime[]> {
     const searchParams = new URLSearchParams({
-      business_id: params.business_id.toString(),
-      practitioner_id: params.practitioner_id.toString(),
       from: params.from,
       to: params.to,
     });
 
-    const response = await this.request<{ available_times: AvailableTime[] }>(`/available_times?${searchParams.toString()}`);
+    const response = await this.request<{ available_times: AvailableTime[] }>(
+      `/businesses/${params.business_id}/practitioners/${params.practitioner_id}/appointment_types/${params.appointment_type_id}/available_times?${searchParams.toString()}`
+    );
     return response.available_times;
   }
 
